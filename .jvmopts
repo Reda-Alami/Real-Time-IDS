@@ -1,0 +1,5 @@
+-Xms256m
+-Xmx1024m
+-XX:+UnlockExperimentalVMOptions
+-XX:-UseJVMCICompiler
+-Dfile.encoding=UTF-8

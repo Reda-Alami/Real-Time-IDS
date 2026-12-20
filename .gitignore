@@ -1,0 +1,71 @@
+# Scala and sbt
+target/
+project/target/
+project/project/
+.bsp/
+.bloop/
+.metals/
+
+# IntelliJ IDEA
+.idea/
+*.iml
+out/
+
+# Raw and processed datasets
+data/raw/*
+!data/raw/.gitkeep
+
+data/processed/*
+!data/processed/.gitkeep
+
+data/replay/*
+!data/replay/.gitkeep
+
+# Trained ML models
+models/*
+!models/.gitkeep
+
+# Spark runtime
+spark-warehouse/
+metastore_db/
+derby.log
+
+# Streaming runtime
+checkpoints/
+kafka-logs/
+hdfs-data/
+runtime/
+logs/
+*.log
+
+# Spark generated metadata
+_SUCCESS
+*.crc
+_started_*
+_committed_*
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Environment and credentials
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+
+# macOS
+.DS_Store
+._*
+
+# LaTeX
+*.aux
+*.out
+*.toc
+*.synctex.gz
+*.fls
+*.fdb_latexmk
