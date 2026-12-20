@@ -1,0 +1,3 @@
+audit_type,total_records,distinct_groups,duplicate_groups,records_in_duplicate_groups,excess_records,binary_conflict_groups,records_in_conflict_groups
+EXACT_CONTENT,2830743,2830540,106,309,203,0,0
+BASELINE_FEATURES,2830743,2234197,91281,687827,596546,270,82865
