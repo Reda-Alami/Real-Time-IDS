@@ -15,6 +15,10 @@ object DatasetSplitter {
 
   val TestPath = "data/processed/test"
 
+  // ==========================================
+  // FEATURE SCHEMA VALIDATION
+  // ==========================================
+
   def validateFeatures(df: DataFrame): Unit = {
 
     val detected = DuplicateAudit
@@ -30,6 +34,10 @@ object DatasetSplitter {
       "Feature schema and dataset mismatch"
     )
   }
+
+  // ==========================================
+  // EXACT CONTENT IDENTIFIER
+  // ==========================================
 
   def withContentId(df: DataFrame): DataFrame = {
 
@@ -47,10 +55,45 @@ object DatasetSplitter {
     )
   }
 
+  // ==========================================
+  // GRAPHX COMPONENT ASSIGNMENT
+  // ==========================================
+
+  def withComponents(df: DataFrame): DataFrame = {
+
+    val spark = df.sparkSession
+
+    val components = spark.read.parquet(
+      GraphComponentBuilder.OutputPath
+    ).select(
+      "feature_group_id",
+      "component_id"
+    )
+
+    df.join(
+      components,
+      Seq("feature_group_id"),
+      "left"
+    ).withColumn(
+      "component_id",
+      coalesce(
+        col("component_id"),
+        col("feature_group_id")
+      )
+    )
+  }
+
+  // ==========================================
+  // DETERMINISTIC HASH SPLITTING
+  // ==========================================
+
   def splitExpression(groupId: Column): Column = {
 
     val bucket = pmod(
-      xxhash64(groupId, lit(Seed)),
+      xxhash64(
+        groupId,
+        lit(Seed)
+      ),
       lit(10000L)
     )
 
@@ -70,10 +113,14 @@ object DatasetSplitter {
     df.withColumn(
       "split",
       splitExpression(
-        col("feature_group_id")
+        col("component_id")
       )
     )
   }
+
+  // ==========================================
+  // SPLIT PREVIEW
+  // ==========================================
 
   def preview(df: DataFrame): DataFrame = {
 
@@ -93,12 +140,12 @@ object DatasetSplitter {
       "binary_label"
     )
 
-    // Remove exact content duplicates from the preview.
-
     val unique = keys.dropDuplicates(
       "content_id"
     )
 
-    assignSplit(unique)
+    val grouped = withComponents(unique)
+
+    assignSplit(grouped)
   }
 }

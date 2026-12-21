@@ -1,0 +1,4 @@
+split,records,benign_records,attack_records,known_classes,split_percentage,attack_percentage
+train,2042185,1643881,398304,15,72.1482,19.5038
+test,395205,313703,81502,14,13.9622,20.6227
+validation,393150,315311,77839,15,13.8896,19.7988
