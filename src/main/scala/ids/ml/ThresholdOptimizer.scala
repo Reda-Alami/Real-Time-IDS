@@ -12,7 +12,9 @@ object ThresholdOptimizer {
                           validation: DataFrame,
                           modelPath: String,
                           variant: String,
-                          spark: SparkSession
+                          spark: SparkSession,
+                          thresholdValues: Seq[Double] =
+                          (1 until 40).map(_ / 40.0)
                         ): DataFrame = {
 
     println(s"Evaluating model: $variant")
@@ -27,11 +29,22 @@ object ThresholdOptimizer {
           .as("attack_probability")
       )
 
-    // Thresholds: 0.025, 0.050, ..., 0.975
-    val thresholds = spark.range(1, 40)
-      .select(
-        (col("id") / 40.0).as("threshold")
-      )
+    import spark.implicits._
+
+    require(
+      thresholdValues.nonEmpty,
+      "At least one threshold is required"
+    )
+
+    require(
+      thresholdValues.forall(t => t > 0.0 && t < 1.0),
+      "Thresholds must be between 0 and 1"
+    )
+
+    val thresholds = thresholdValues
+      .distinct
+      .sorted
+      .toDF("threshold")
 
     val results = scores
       .crossJoin(broadcast(thresholds))

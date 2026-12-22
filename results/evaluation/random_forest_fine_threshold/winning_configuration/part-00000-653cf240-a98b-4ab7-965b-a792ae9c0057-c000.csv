@@ -1,0 +1,2 @@
+model,threshold,tp,tn,fp,fn,accuracy,attack_precision,attack_recall,attack_f1,false_positive_rate,false_negative_rate,num_trees,max_depth,max_bins,weighted,training_time_ms,model_path
+rf_tuning_08,0.5,77634,314619,692,205,0.9977184280808852,0.9911651303526288,0.9973663587661712,0.9942560753049658,0.00219465860689922,0.0026336412338288004,40,14,32,true,504440,models/random_forest_candidates/rf_tuning_08
