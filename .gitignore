@@ -69,3 +69,9 @@ __pycache__/
 *.synctex.gz
 *.fls
 *.fdb_latexmk
+
+# Final validated ML pipelines
+!models/best_pipeline/
+!models/decision_tree/
+!models/gradient_boosted_trees/
+!models/feature_preprocessing/
