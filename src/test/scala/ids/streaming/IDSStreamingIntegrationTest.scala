@@ -25,6 +25,11 @@ import org.apache.spark.sql.streaming.Trigger
 import java.util.{Collections, Properties, UUID}
 import java.util.concurrent.TimeUnit
 
+import ids.monitoring.{
+  StreamingMetrics,
+  LatencyBenchmark
+}
+
 object IDSStreamingIntegrationTest {
 
   // ====================================
@@ -662,6 +667,10 @@ object IDSStreamingIntegrationTest {
 
     spark.sparkContext.setLogLevel("WARN")
 
+    val metrics = new StreamingMetrics()
+
+    spark.streams.addListener(metrics)
+
     val start = System.nanoTime()
 
     try {
@@ -868,6 +877,109 @@ object IDSStreamingIntegrationTest {
 
       println("CHECKPOINT RECOVERY: SUCCESS")
 
+      // ====================================
+      // PERFORMANCE METRICS
+      // ====================================
+
+      println("========== STREAMING METRICS ==========")
+
+      val expectedQueryIds = Set(
+        firstQueryIds._1.toString,
+        firstQueryIds._2.toString
+      )
+
+      val expectedMessages = allPublished.size.toLong
+
+      def capturedBatches = metrics.snapshot()
+        .filter(b => expectedQueryIds.contains(b.queryId))
+        .filter(_.inputRows > 0L)
+
+      val deadline =
+        System.nanoTime() + 15000000000L
+
+      // Wait for asynchronous listener events
+
+      while (
+        !expectedQueryIds.forall { id =>
+          capturedBatches
+            .filter(_.queryId == id)
+            .map(_.inputRows)
+            .sum >= expectedMessages
+        } &&
+          System.nanoTime() < deadline
+      ) {
+        Thread.sleep(100)
+      }
+
+      val batches = capturedBatches
+
+      require(batches.nonEmpty)
+
+      expectedQueryIds.foreach { id =>
+
+        require(
+          batches
+            .filter(_.queryId == id)
+            .map(_.inputRows)
+            .sum == expectedMessages,
+          s"Unexpected input count for query $id"
+        )
+      }
+
+      import spark.implicits._
+
+      val batchMetrics = batches.toDF()
+
+      batchMetrics
+        .drop("progressJson")
+        .orderBy("timestamp", "queryName", "batchId")
+        .show(false)
+
+      // Read persisted predictions
+
+      val benchmarkPredictions = spark.read.parquet(
+        s"$hdfsBasePath/predictions"
+      )
+
+      val latencySummary = LatencyBenchmark.summarize(
+        benchmarkPredictions
+      )
+
+      println("========== LATENCY BENCHMARK ==========")
+
+      latencySummary.show(false)
+
+      // Export isolated integration-test results
+
+      val benchmarkPath =
+        s"${ProjectConfig.BENCHMARK_OUTPUT_PATH}/integration/$runId"
+
+      batchMetrics
+        .drop("progressJson")
+        .coalesce(1)
+        .write
+        .mode("errorifexists")
+        .option("header", "true")
+        .csv(s"$benchmarkPath/micro_batches")
+
+      batchMetrics
+        .select("progressJson")
+        .coalesce(1)
+        .write
+        .mode("errorifexists")
+        .text(s"$benchmarkPath/raw_progress")
+
+      latencySummary
+        .coalesce(1)
+        .write
+        .mode("errorifexists")
+        .option("header", "true")
+        .csv(s"$benchmarkPath/latency_summary")
+
+      println(s"Benchmark output: $benchmarkPath")
+      println("Metrics integration: SUCCESS")
+      println("Benchmark export: SUCCESS")
+
       val elapsed =
         (System.nanoTime() - start) / 1e9
 
@@ -898,6 +1010,8 @@ object IDSStreamingIntegrationTest {
     } finally {
 
       spark.streams.active.foreach(_.stop())
+
+      spark.streams.removeListener(metrics)
 
       spark.stop()
     }
