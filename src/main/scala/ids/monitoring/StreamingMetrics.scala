@@ -18,7 +18,11 @@ case class MicroBatchMetrics(
                               progressJson: String
                             )
 
-class StreamingMetrics extends StreamingQueryListener {
+class StreamingMetrics(
+                        onBatch: MicroBatchMetrics => Unit =
+                        (_: MicroBatchMetrics) => (),
+                        retainHistory: Boolean = true
+                      ) extends StreamingQueryListener {
 
   private val batches =
     ArrayBuffer.empty[MicroBatchMetrics]
@@ -53,9 +57,15 @@ class StreamingMetrics extends StreamingQueryListener {
       progressJson = progress.json
     )
 
-    batches.synchronized {
-      batches += metrics
+    if (retainHistory) {
+
+      batches.synchronized {
+
+        batches += metrics
+      }
     }
+
+    onBatch(metrics)
   }
 
   override def onQueryIdle(
