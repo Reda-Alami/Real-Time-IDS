@@ -80,6 +80,23 @@ object DashboardMetricsBridge {
 
             latestPrediction = Some(metrics)
 
+            try {
+
+              BenchmarkProgressRecorder.record(
+                runDirectory = runDirectory,
+                metrics = metrics
+              )
+
+            } catch {
+
+              case NonFatal(error) =>
+
+                System.err.println(
+                  s"[BENCHMARK] Progress recording failed: " +
+                    error.getMessage
+                )
+            }
+
             publish()
 
           } else if (
