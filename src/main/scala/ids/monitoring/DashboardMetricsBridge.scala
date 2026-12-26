@@ -14,48 +14,90 @@ object DashboardMetricsBridge {
               triggerSeconds: Int
             ): StreamingMetrics = {
 
-    require(
-      triggerSeconds > 0,
-      "Invalid trigger interval"
-    )
+    require(triggerSeconds > 0)
+
+    val latencyReader =
+      new DashboardLatencyReader(runDirectory)
+
+    var latestPrediction:
+      Option[MicroBatchMetrics] = None
+
+    def publish(): Unit = {
+
+      latestPrediction.foreach { metrics =>
+
+        val latency = latencyReader.refresh()
+
+        val backlog =
+          KafkaBacklog.compute(metrics.progressJson)
+
+        val output =
+          DashboardMetricsExporter.write(
+
+            runDirectory = runDirectory,
+
+            metrics = metrics,
+
+            triggerSeconds = triggerSeconds,
+
+            latency = latency,
+
+            backlog = backlog,
+
+            latencySampleCount =
+              latency.map(_ => latencyReader.sampleCount)
+          )
+
+        println(
+          s"[DASHBOARD] Batch ${metrics.batchId}"
+        )
+
+        println(
+          s"[DASHBOARD] Backlog: $backlog"
+        )
+
+        println(
+          s"[DASHBOARD] Latency samples: " +
+            latencyReader.sampleCount
+        )
+
+        println(
+          s"[DASHBOARD] Metrics exported: $output"
+        )
+      }
+    }
 
     val listener = new StreamingMetrics(
 
       onBatch = metrics => {
 
-        if (
-          metrics.queryName == "ids_predictions" &&
-            metrics.inputRows > 0L
-        ) {
+        try {
 
-          try {
+          if (
+            metrics.queryName == "ids_predictions" &&
+              metrics.inputRows > 0L
+          ) {
 
-            val output =
-              DashboardMetricsExporter.write(
+            latestPrediction = Some(metrics)
 
-                runDirectory = runDirectory,
+            publish()
 
-                metrics = metrics,
+          } else if (
+            metrics.queryName == "live_predictions" &&
+              metrics.inputRows > 0L
+          ) {
 
-                triggerSeconds = triggerSeconds
-              )
-
-            println(
-              s"[DASHBOARD] Batch ${metrics.batchId}"
-            )
-
-            println(
-              s"[DASHBOARD] Metrics exported: $output"
-            )
-
-          } catch {
-
-            case NonFatal(error) =>
-
-              System.err.println(
-                s"[DASHBOARD] Export failed: ${error.getMessage}"
-              )
+            publish()
           }
+
+        } catch {
+
+          case NonFatal(error) =>
+
+            System.err.println(
+              s"[DASHBOARD] Export failed: " +
+                error.getMessage
+            )
         }
       },
 

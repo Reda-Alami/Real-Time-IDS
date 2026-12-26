@@ -39,7 +39,8 @@ object DashboardMetricsExporter {
              metrics: MicroBatchMetrics,
              triggerSeconds: Int,
              latency: Option[LatencyPercentiles] = None,
-             backlog: Option[Long] = None
+             backlog: Option[Long] = None,
+             latencySampleCount: Option[Long] = None
            ): Path = {
 
     require(
@@ -156,7 +157,17 @@ object DashboardMetricsExporter {
 
       json.put("backlog", value)
     }
+    latencySampleCount.foreach { count =>
 
+      require(count > 0L && latency.nonEmpty)
+
+      json.put("latency_sample_count", count)
+
+      json.put(
+        "latency_scope",
+        "cumulative_mirrored_predictions"
+      )
+    }
     // ====================================
     // ATOMIC FILE PUBLICATION
     // ====================================
