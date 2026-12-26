@@ -23,6 +23,8 @@ lazy val root = (project in file("."))
 
       "org.apache.spark" %% "spark-mllib" % sparkVersion,
 
+      "org.apache.spark" %% "spark-graphx" % sparkVersion,
+
       // Spark Structured Streaming - Kafka
 
       "org.apache.spark" %% "spark-sql-kafka-0-10" % sparkVersion,

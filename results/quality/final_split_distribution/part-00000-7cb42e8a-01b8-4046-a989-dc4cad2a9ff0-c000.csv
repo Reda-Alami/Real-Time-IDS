@@ -1,0 +1,4 @@
+split,total_records,benign_records,attack_records,known_classes
+test,395205,313703,81502,14
+train,2042185,1643881,398304,15
+validation,393150,315311,77839,15

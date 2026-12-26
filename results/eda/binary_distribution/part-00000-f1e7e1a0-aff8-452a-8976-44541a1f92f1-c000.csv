@@ -1,0 +1,4 @@
+traffic_class,records,percentage
+BENIGN,2273097,72.871
+ATTACK,557646,17.877
+UNLABELLED,288602,9.252

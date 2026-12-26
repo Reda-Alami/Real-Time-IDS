@@ -1,0 +1,9 @@
+source_file,total_records,benign_records,attack_records,unlabelled_records,unknown_records
+Friday-WorkingHours-Afternoon-DDos.pcap_ISCX.csv,225745,97718,128027,0,0
+Friday-WorkingHours-Afternoon-PortScan.pcap_ISCX.csv,286467,127537,158930,0,0
+Friday-WorkingHours-Morning.pcap_ISCX.csv,191033,189067,1966,0,0
+Monday-WorkingHours.pcap_ISCX.csv,529918,529918,0,0,0
+Thursday-WorkingHours-Afternoon-Infilteration.pcap_ISCX.csv,288602,288566,36,0,0
+Thursday-WorkingHours-Morning-WebAttacks.pcap_ISCX.csv,458968,168186,2180,288602,0
+Tuesday-WorkingHours.pcap_ISCX.csv,445909,432074,13835,0,0
+Wednesday-workingHours.pcap_ISCX.csv,692703,440031,252672,0,0
