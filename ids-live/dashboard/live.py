@@ -41,6 +41,9 @@ def payload(root):
     if progress.exists():
         p=json.loads(progress.read_text())
         spark=[{k:p.get(k) for k in ('timestamp','batchId','numInputRows','inputRowsPerSecond','processedRowsPerSecond','batchDuration')}]
+        spark[0]["batchDuration"] = p.get(
+            "durationMs", {}
+        ).get("triggerExecution")
     extra=root/'metrics.json'
     metrics=[]
     if extra.exists():

@@ -52,10 +52,15 @@ object AlertManager {
   }
 
   private def readAlerts(spark: SparkSession, base: String): DataFrame =
-    spark.readStream.schema(PredictionSchema.ALERT_SCHEMA)
+    spark.readStream.schema(
+        PredictionSchema.ALERT_SCHEMA.add(
+          "event_date",
+          org.apache.spark.sql.types.DateType
+        )
+      )
       .option("maxFilesPerTrigger",32).parquet(base + "/alerts")
 
-  private def publish(spark: SparkSession, base: String, trigger: Trigger): StreamingQuery =
+  private[ids] def publish(spark: SparkSession, base: String, trigger: Trigger): StreamingQuery =
     messages(readAlerts(spark,base)).writeStream.format("kafka")
       .queryName("ids_publish_alerts").outputMode("append")
       .option("kafka.bootstrap.servers",KafkaConfig.BOOTSTRAP_SERVERS)

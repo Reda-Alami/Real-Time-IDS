@@ -9,6 +9,7 @@ import java.nio.file.{Files,Paths,StandardCopyOption}
 import org.apache.spark.sql.{DataFrame,SparkSession}
 import org.apache.spark.sql.streaming.Trigger
 import org.apache.spark.sql.functions._
+import ids.monitoring.DashboardMetricsBridge
 
 object LiveIDS {
   def main(args:Array[String]):Unit = {
@@ -23,6 +24,11 @@ object LiveIDS {
       .config("spark.sql.shuffle.partitions","4").config("spark.sql.session.timeZone","UTC")
       .config("spark.sql.adaptive.enabled","false").getOrCreate()
     spark.sparkContext.setLogLevel("WARN")
+    val metricsListener = DashboardMetricsBridge.attach(
+      spark = spark,
+      runDirectory = local,
+      triggerSeconds = seconds
+    )
     def atomic(name:String, lines:Iterator[String]):Unit = {
       val tmp=Files.createTempFile(local,"pending-",".tmp")
       val writer=Files.newBufferedWriter(tmp)
@@ -72,7 +78,16 @@ object LiveIDS {
         atomic("heartbeat",Iterator(System.currentTimeMillis().toString))
       }
     } finally {
-      spark.streams.active.foreach(q=>scala.util.Try(q.stop()))
+
+      spark.streams.active.foreach(
+        q => scala.util.Try(q.stop())
+      )
+
+      DashboardMetricsBridge.detach(
+        spark,
+        metricsListener
+      )
+
       spark.stop()
     }
   }

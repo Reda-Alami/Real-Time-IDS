@@ -6,7 +6,7 @@ run=${1:?Use bash ids-live/run.sh demo01}
 [[ "$run" =~ ^[a-zA-Z0-9_-]+$ ]] || exit 2
 export IDS_TRIGGER_SECONDS=${IDS_TRIGGER_SECONDS:-5}
 export IDS_KAFKA_SERVERS=${IDS_KAFKA_SERVERS:-localhost:9092}
-ref=${REDA_REF:-d57d169}
+ref=${REDA_REF:-HEAD}
 git rev-parse --verify "$ref^{commit}" >/dev/null
 fs=$(hdfs getconf -confKey fs.defaultFS)
 [[ "$fs" == hdfs://* ]] || { echo "Expected HDFS"; exit 1; }
@@ -34,8 +34,11 @@ fi
 cp "$work/models/best_pipeline/manifest.json" "$IDS_LIVE_DIR/manifest.json"
 if [[ ! -f results/evaluation/model_comparison/validation.csv ]]; then git show origin/feature/othmane-ml-kafka-analytics:results/evaluation/model_comparison/validation.csv > "$IDS_LIVE_DIR/validation.csv" || echo "Validation unavailable"; fi
 for name in AlertManager SecurityAggregations LiveIDS; do
-  if find "$work/src/main" -name "$name.scala" | grep -q .; then echo "Already present: $name. Check REDA_REF."; exit 1; fi
-  cp "ids-live/$name.scala" "$work/src/main/scala/"
+  if find "$work/src/main" -name "$name.scala" | grep -q .; then
+    echo "Using integrated source: $name"
+  else
+    cp "ids-live/$name.scala" "$work/src/main/scala/"
+  fi
 done
 echo "HDFS $IDS_HDFS_BASE_PATH | Local $IDS_LIVE_DIR | Build $work"
 cd "$work"

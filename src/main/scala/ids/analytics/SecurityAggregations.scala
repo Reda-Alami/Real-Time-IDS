@@ -61,7 +61,7 @@ object SecurityAggregations {
       println(s"SNAPSHOT SUCCESS | total=$n attacks=$attacks benign=$benign")
     } finally df.unpersist(blocking=true)
   }
-  private def start(input: DataFrame, base: String, delay: Int, trigger: Trigger) = {
+  private[ids] def start(input: DataFrame, base: String, delay: Int, trigger: Trigger) = {
     val id = "security_10s_w" + delay + "_v1"
     val out = base + "/aggregations/" + id
     println("Finalized windows: " + out)
