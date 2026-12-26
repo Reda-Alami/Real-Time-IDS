@@ -1,0 +1,3 @@
+cleaning_status,records,benign_records,attack_records,null_flow_bytes,null_flow_packets
+VALID,2830743,2273097,557646,2867,2867
+UNLABELLED,288602,0,0,288602,288602
